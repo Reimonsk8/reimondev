@@ -144,15 +144,15 @@ try {
   });
   if (
     !titleScreen.flush || !titleScreen.unframed || !titleScreen.navOnLeft ||
-    !titleScreen.navBelowTitle || titleScreen.entries !== 3 || titleScreen.rosterOnMenu !== 0
+    !titleScreen.navBelowTitle || titleScreen.entries !== 4 || titleScreen.rosterOnMenu !== 0
   ) {
     throw new Error(`Main menu is not laid out as a title screen: ${JSON.stringify(titleScreen)}`);
   }
   const navLabels = await page.$$eval('.sos-menu-entry-label', (items) =>
     items.map((item) => item.textContent?.trim() ?? ''),
   );
-  if (JSON.stringify(navLabels) !== JSON.stringify(['AI', 'Local Duel', 'Online Duel'])) {
-    throw new Error(`The title menu should offer AI, Local Duel, and Online Duel: ${JSON.stringify(navLabels)}`);
+  if (JSON.stringify(navLabels) !== JSON.stringify(['AI', 'Local Duel', 'Online Duel', 'Play Intro'])) {
+    throw new Error(`The title menu should offer AI, Local Duel, Online Duel, and Play Intro: ${JSON.stringify(navLabels)}`);
   }
 
   /*
@@ -251,7 +251,7 @@ try {
       box.left >= -1 && box.right <= viewport.width + 1
         && box.top >= -1 && box.bottom <= viewport.height + 1);
     if (!portraitOrder || !landscapeColumns || !contained || !layout.noHorizontalOverflow
-      || layout.buttonCount !== 3 || layout.minButtonHeight < 44
+      || layout.buttonCount !== 4 || layout.minButtonHeight < 44
       || layout.header.left > 12 || layout.header.audioTop > 12
       || layout.header.audioRight > viewport.width + 1) {
       throw new Error(`Responsive title menu failed in ${viewport.name}: ${JSON.stringify(layout)}`);

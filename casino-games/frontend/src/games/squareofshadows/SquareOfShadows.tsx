@@ -8,7 +8,7 @@ import type {
 } from 'react';
 import {
   ArrowLeft, Shield, Sparkles, Cross, Crosshair, Swords, Copy, Volume2, VolumeX, Anchor,
-  Bot, Users, Globe, Hammer, ChevronsRight, ChevronsDown, KeyRound, RotateCcw, Snowflake,
+  Bot, Users, Globe, Hammer, ChevronsRight, ChevronsDown, Film, KeyRound, RotateCcw, Snowflake,
   Map as MapIcon, Music, Flame, Leaf, Eye, Skull,
 } from 'lucide-react';
 import { useSquareOfShadows } from '../../hooks/useSquareOfShadows';
@@ -66,6 +66,7 @@ import type { BoardViewSize } from './boardView';
 import { SosActionIcon } from './SosActionIcon';
 import { SosMinimap } from './SosMinimap';
 import type { LobbyPlayer, LobbyRoom } from './lobby';
+import IntroTrailer from './IntroTrailer';
 import VictoryCinematic from './VictoryCinematic';
 import { impactKindForAbility } from './highlight';
 import type { ImpactKind } from './highlight';
@@ -466,6 +467,32 @@ const FACTION_META: Record<
 };
 
 const FACTIONS = Object.keys(FACTION_META) as Faction[];
+
+/** Draft order, shared by the roster and the beta derivation below. */
+const PLAYER_CLASS_ORDER: PlayerClass[] = [
+  'WARRIOR', 'WIZARD', 'CLERIC', 'RANGER', 'PALADIN', 'BARD', 'WARLOCK', 'DRUID', 'ROGUE',
+];
+
+/**
+ * Classes still borrowing another class's sprite atlas in BOTH factions.
+ *
+ * Each faction ships unique sheets for its first four classes; the rest point
+ * at one of those sheets (see `FACTION_META.skins`), so on the board a Paladin
+ * is a Warrior in a borrowed body. Derived rather than listed: a class counts
+ * as beta only when it is not the FIRST class in draft order to own its skin
+ * in either faction, so cutting a real atlas for one drops the badge by itself.
+ */
+const BETA_CLASSES: ReadonlySet<PlayerClass> = (() => {
+  const beta = new Set<PlayerClass>();
+  for (const type of PLAYER_CLASS_ORDER) {
+    const borrowedEverywhere = FACTIONS.every((faction) => {
+      const skin = FACTION_META[faction].skins[type];
+      return PLAYER_CLASS_ORDER.find((candidate) => FACTION_META[faction].skins[candidate] === skin) !== type;
+    });
+    if (borrowedEverywhere) beta.add(type);
+  }
+  return beta;
+})();
 
 /**
  * Monster skins.
@@ -3558,6 +3585,10 @@ export default function SquareOfShadows({
     setOnlineWanted(false);
     setLobbyOpen(true);
   }, [leaveOnline]);
+  // Bumped by the main menu's "Play Intro" to bring the trailer back on demand.
+  // A counter rather than a boolean so a second press is a distinct request and
+  // can never be swallowed by a stale "already showing" check.
+  const [introReplayToken, setIntroReplayToken] = useState(0);
   const returnToGameMenu = useCallback(() => {
     if (lobbyOpen) {
       leaveLobby();
@@ -3786,6 +3817,9 @@ export default function SquareOfShadows({
 
   return (
     <div className="sos-root" onPointerDownCapture={handleFirstGesture}>
+      {/* First-visit trailer. Self-contained and fail-safe: it decides for itself
+          whether to appear and always has a way out, so it needs no state here. */}
+      <IntroTrailer replayToken={introReplayToken} />
       <div className="sos-topbar">
         {isPlayingMatch ? (
           <div className="sos-topbar-left sos-board-corner-brand">
@@ -3972,6 +4006,29 @@ export default function SquareOfShadows({
                     ? 'Connecting to the lobby…'
                     : 'Needs the lobby connection.'}
               </span>
+            </button>
+            {/*
+              Replay the trailer, last in the list.
+
+              The first-visit gate records that it was skipped, so without this a
+              player who skipped past the intro could never see it again. It sits
+              BELOW the three ways to play on purpose: it is not a way to play,
+              and putting it beside them would make four equally-weighted
+              choices where three are the real decision.
+            */}
+            <button
+              type="button"
+              className="sos-menu-entry is-secondary"
+              onClick={() => {
+                playSfx('select');
+                setLobbyOpen(false);
+                setIntroReplayToken((n) => n + 1);
+              }}
+              title="Replay the Square of Shadows intro trailer"
+            >
+              <Film size={22} aria-hidden="true" />
+              <span className="sos-menu-entry-label">Play Intro</span>
+              <span className="sos-menu-entry-hint">Replay the opening trailer.</span>
             </button>
           </nav>
 
@@ -4588,7 +4645,7 @@ export default function SquareOfShadows({
                 the one screen where the four classes earn the space.
               */}
               <div className="sos-roster">
-                {(['WARRIOR', 'WIZARD', 'CLERIC', 'RANGER', 'PALADIN', 'BARD', 'WARLOCK', 'DRUID', 'ROGUE'] as PlayerClass[]).map((type) => {
+                {PLAYER_CLASS_ORDER.map((type) => {
                   const count = draftedSquad.filter((c) => c === type).length;
                   return (
                     <button
@@ -4608,6 +4665,9 @@ export default function SquareOfShadows({
                       <ClassIcon type={type} size={20} />
                       <div>
                         <strong style={{ color: CLASS_META[type].color }}>{CLASS_META[type].label}</strong>
+                        {BETA_CLASSES.has(type) && (
+                          <span className="sos-class-beta" title="Work in progress — this class has no unique sprite sheet yet">Beta</span>
+                        )}
                         <p>{CLASS_META[type].blurb}</p>
                       </div>
                       {count > 0 && <span className="sos-roster-count">x{count}</span>}
@@ -4773,6 +4833,9 @@ export default function SquareOfShadows({
                     <strong style={{ color: CLASS_META[selectedUnit.type].color }}>
                       {CLASS_META[selectedUnit.type].label}
                     </strong>
+                    {(BETA_CLASSES as ReadonlySet<string>).has(selectedUnit.type) && (
+                      <span className="sos-class-beta" title="Work in progress — this class has no unique sprite sheet yet">Beta</span>
+                    )}
                   </div>
                 )}
                 {/*
