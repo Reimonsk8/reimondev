@@ -239,7 +239,7 @@ export class OutlandsRenderer {
     view.style.height = '100%';
     view.style.display = 'block';
     view.style.imageRendering = 'pixelated';
-    host.innerHTML = '';
+    host.replaceChildren();
     host.appendChild(view);
 
     this.entityLayer.sortableChildren = true;

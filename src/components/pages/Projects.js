@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AsciiReveal } from 'ascii-reveal';
 import { useAuth } from '../../auth/AuthContext';
-import useScrollReveal from '../../utils/useScrollReveal';
 import ProjectPubnub from '../projectPages/projectPubnub';
 import '../../styles/Projects.css';
 
@@ -291,12 +291,11 @@ function WorkAction({ action }) {
   );
 }
 
-function WorkCard({ item, isPrivate, pubnubOpen, onToggleDemo, revealIndex }) {
+function WorkCard({ item, isPrivate, pubnubOpen, onToggleDemo }) {
   return (
     <article
       className={`work-card work-card--${item.kind}${isPrivate ? ' work-card--private' : ''}`}
-      data-reveal
-      style={{ '--reveal-i': revealIndex }}
+      data-ascii="surface"
     >
       <div className={`work-card-art ${item.imageClass || ''}`}>
         {item.image ? (
@@ -331,7 +330,7 @@ function WorkCard({ item, isPrivate, pubnubOpen, onToggleDemo, revealIndex }) {
           </>
         )}
 
-        <div className="work-card-actions">
+        <div className="work-card-actions" data-ascii="skip">
           {item.action && <WorkAction action={item.action} />}
           {item.actions?.map((action) => <WorkAction action={action} key={action.label} />)}
           {item.demo && (
@@ -348,7 +347,7 @@ function WorkCard({ item, isPrivate, pubnubOpen, onToggleDemo, revealIndex }) {
         </div>
         {item.note && <p className="work-card-note">{item.note}</p>}
         {item.demo && (
-          <div id="pubnub-demo" className="work-live-demo" hidden={!pubnubOpen}>
+          <div id="pubnub-demo" className="work-live-demo" data-ascii="skip" hidden={!pubnubOpen}>
             {pubnubOpen && <ProjectPubnub />}
           </div>
         )}
@@ -376,10 +375,6 @@ function Projects() {
     : [];
   const total = publicItems.length + privateItems.length;
 
-  // Re-arm the scroll reveals whenever the filter (or the admin session)
-  // rebuilds the grid, so the incoming cards stagger instead of snapping in.
-  const gridRef = useScrollReveal([filter, showUnpublished]);
-
   useEffect(() => {
     if (filter === 'unpublished' && !showUnpublished) setFilter('all');
   }, [filter, showUnpublished]);
@@ -388,6 +383,20 @@ function Projects() {
     setFilter(nextFilter);
     const hash = nextFilter === 'game' ? '#games' : '';
     window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${hash}`);
+  };
+
+  const handleFilterKeyDown = (event, index) => {
+    let nextIndex;
+    if (event.key === 'ArrowRight') nextIndex = (index + 1) % filters.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + filters.length) % filters.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = filters.length - 1;
+    else return;
+
+    event.preventDefault();
+    const nextFilter = filters[nextIndex];
+    selectFilter(nextFilter.id);
+    document.getElementById(`work-filter-${nextFilter.id}`)?.focus();
   };
 
   useEffect(() => {
@@ -406,14 +415,18 @@ function Projects() {
 
       <section id="games" className="work-library" aria-label="Projects and games">
         <div className="work-toolbar">
-          <div className="work-filters" role="group" aria-label="Filter work">
-            {filters.map((item) => (
+          <div className="work-filters" role="tablist" aria-label="Filter work">
+            {filters.map((item, index) => (
               <button
                 key={item.id}
+                id={`work-filter-${item.id}`}
                 type="button"
-                className={filter === item.id ? 'work-filter is-active' : 'work-filter'}
-                aria-pressed={filter === item.id}
+                role="tab"
+                className="work-filter"
+                aria-selected={filter === item.id}
+                tabIndex={filter === item.id ? 0 : -1}
                 onClick={() => selectFilter(item.id)}
+                onKeyDown={(event) => handleFilterKeyDown(event, index)}
               >
                 {item.label}
               </button>
@@ -425,13 +438,24 @@ function Projects() {
           </span>
         </div>
 
-        <div id="work-results" className="work-grid" ref={gridRef}>
-          {publicItems.map((item, index) => (
+        <AsciiReveal
+          key={`${filter}-${showUnpublished ? 'admin' : 'public'}`}
+          as="div"
+          id="work-results"
+          className="work-grid"
+          preset="decode"
+          duration="fast"
+          selector=".work-card, .work-private-divider"
+          role="tabpanel"
+          aria-labelledby={`work-filter-${filter}`}
+          tabIndex={0}
+          lazy
+        >
+          {publicItems.map((item) => (
             <WorkCard
               key={item.id}
               item={item}
               isPrivate={false}
-              revealIndex={index}
               pubnubOpen={pubnubOpen}
               onToggleDemo={() => setPubnubOpen((open) => !open)}
             />
@@ -440,8 +464,7 @@ function Projects() {
           {privateItems.length > 0 && (
             <div
               className="work-private-divider"
-              data-reveal
-              style={{ '--reveal-i': publicItems.length }}
+              data-ascii="surface"
             >
               <p className="work-private-title">Unpublished</p>
               <p className="work-private-copy">
@@ -450,19 +473,18 @@ function Projects() {
             </div>
           )}
 
-          {privateItems.map((item, index) => (
+          {privateItems.map((item) => (
             <WorkCard
               key={item.id}
               item={item}
               isPrivate
-              revealIndex={publicItems.length + 1 + index}
               pubnubOpen={pubnubOpen}
               onToggleDemo={() => setPubnubOpen((open) => !open)}
             />
           ))}
 
           {total === 0 && <p className="work-empty">Nothing here yet.</p>}
-        </div>
+        </AsciiReveal>
       </section>
       <footer className="work-footer">A SMALL SELECTION OF THINGS MADE WITH CURIOSITY.</footer>
     </main>

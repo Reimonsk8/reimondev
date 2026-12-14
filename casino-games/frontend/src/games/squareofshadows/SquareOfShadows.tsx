@@ -1759,7 +1759,7 @@ export default function SquareOfShadows({
             const staggerMs = 75;
             spawnFx((id) => ({ id, x: ev.x, y: ev.y, ability: 'BLESS_GROUND' }), castMs);
             // Centre first, then cross arms, each constrained to exactly one tile.
-            const ordered = [...covered].sort((a, b) =>
+            const ordered = covered.toSorted((a, b) =>
               Number(a.x !== ev.x || a.y !== ev.y) - Number(b.x !== ev.x || b.y !== ev.y));
             ordered.forEach((tile, i) => {
               spawnFx(
@@ -5096,7 +5096,7 @@ export default function SquareOfShadows({
                 {combatLog.length === 0 ? (
                   <p className="sos-log-empty">No blood spilled yet. Select a unit to act.</p>
                 ) : (
-                  [...combatLog].reverse().map((entry) => (
+                    combatLog.toReversed().map((entry) => (
                     <div key={entry.id} className={`sos-log-row is-${entry.kind}`}>
                       <span className="sos-log-turn">T{entry.turn}</span>
                       {entry.icon && (

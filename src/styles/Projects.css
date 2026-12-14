@@ -1,16 +1,22 @@
 .work-page {
+  --work-page-top-padding: max(6.5rem, calc(5.5rem + env(safe-area-inset-top, 0px)));
+  --work-page-inline-padding: clamp(1rem, 5vw, 4rem);
+  --work-toolbar-reserved-height: 4rem;
+  --work-toolbar-visible-top: calc(72px + env(safe-area-inset-top, 0px) + 0.5rem);
   position: absolute;
   inset: 0;
   box-sizing: border-box;
   overflow-x: hidden;
   overflow-y: auto;
-  padding: max(6.5rem, calc(5.5rem + env(safe-area-inset-top))) clamp(1rem, 5vw, 4rem) 2rem;
+  padding: calc(var(--work-page-top-padding) + var(--work-toolbar-reserved-height))
+    var(--work-page-inline-padding) 2rem;
   color: var(--eclipse-text);
   background:
     radial-gradient(ellipse 45rem 26rem at 50% 3%, rgba(230, 234, 242, 0.075), transparent 72%),
     linear-gradient(180deg, rgba(8, 9, 12, 0.58), rgba(5, 6, 8, 0.88) 42%, #060709 100%);
   scrollbar-gutter: stable;
   scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--work-toolbar-visible-top) + var(--work-toolbar-reserved-height));
 }
 
 .work-page,
@@ -90,28 +96,42 @@
 }
 
 .work-toolbar {
-  position: sticky;
-  top: 0.75rem;
-  z-index: 4;
+  position: fixed;
+  top: var(--work-toolbar-visible-top);
+  left: 50%;
+  z-index: 13;
   display: flex;
+  width: min(
+    calc(100vw - var(--work-page-inline-padding) - var(--work-page-inline-padding)),
+    1120px
+  );
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 1.25rem;
+  margin: 0;
   padding: 0.55rem;
   border: 1px solid var(--eclipse-border);
   background: rgba(9, 10, 13, 0.88);
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.3);
   backdrop-filter: blur(14px);
+  transform: translateX(-50%);
 }
 
 .work-filters {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.3rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-color: #666 transparent;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
 }
 
 .work-filter {
+  position: relative;
+  flex: 0 0 auto;
+  min-width: max-content;
   min-height: 42px;
   padding: 0.55rem 1rem;
   border: 1px solid transparent;
@@ -121,6 +141,7 @@
   font-family: var(--eclipse-sans);
   font-size: 0.86rem;
   cursor: pointer;
+  scroll-snap-align: start;
   transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease, transform 140ms ease;
 }
 
@@ -133,10 +154,18 @@
   transform: scale(0.97);
 }
 
-.work-filter.is-active {
+.work-filter[aria-selected='true'] {
   border-color: rgba(220, 224, 234, 0.25);
   color: #fff;
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.035));
+}
+
+.work-filter[aria-selected='true']::after {
+  position: absolute;
+  inset: auto 0.75rem 0.18rem;
+  border-block-end: 2px solid currentColor;
+  content: '';
+  pointer-events: none;
 }
 
 .work-count {
@@ -148,10 +177,16 @@
 }
 
 .work-grid {
+  --ascii-accent: #dfe2e9;
+  --ascii-skeleton: #8e919a;
+  --ascii-flash: #dfe2e9;
+  --ascii-glyph: #aeb1b9;
+  --ascii-font: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --ascii-surface: #0b0b0d;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(0.85rem, 2.4vw, 1.5rem);
-  scroll-margin-top: 5.5rem;
+  scroll-margin-top: calc(var(--work-toolbar-visible-top) + var(--work-toolbar-reserved-height));
 }
 
 .work-card {
@@ -479,7 +514,25 @@
 
 @media (max-width: 720px) {
   .work-page {
-    padding-top: max(5.75rem, calc(5rem + env(safe-area-inset-top)));
+    --work-page-top-padding: max(5.75rem, calc(5rem + env(safe-area-inset-top, 0px)));
+    --work-page-inline-padding: 1rem;
+    --work-toolbar-reserved-height: 6rem;
+    padding-top: calc(var(--work-page-top-padding) + var(--work-toolbar-reserved-height));
+  }
+
+  .work-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .work-filters {
+    display: flex;
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .work-count {
+    align-self: flex-end;
   }
 
   .work-grid {
@@ -495,18 +548,20 @@
   }
 }
 
+@media (forced-colors: active) {
+  .work-filter[aria-selected='true'] {
+    border-color: Highlight;
+    color: HighlightText;
+    background: Highlight;
+  }
+
+  .work-filter[aria-selected='true']::after {
+    border-block-end-color: HighlightText;
+  }
+}
+
 @media (max-width: 420px) {
-  .work-toolbar {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .work-filters {
-    width: 100%;
-  }
-
   .work-filter {
-    flex: 1;
     padding-inline: 0.55rem;
   }
 }

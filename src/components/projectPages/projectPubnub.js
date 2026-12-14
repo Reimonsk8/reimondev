@@ -2,6 +2,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import PubNub from 'pubnub';
 import '../../styles/ProjectPubnub.css';
 
+// Use the non-mutating built-in when available, with the legacy Browserslist
+// fallback for Safari 15 / Chromium 109 targets.
+const reverseCopy = (items) => (
+    typeof items.toReversed === 'function' ? items.toReversed() : [...items].reverse()
+);
+
 // Initialize PubNub outside component to avoid re-initializing on render
 const pubnub = new PubNub({
     subscribeKey: "sub-c-a3a333c2-49a9-11e7-a9cb-02ee2ddab7fe",
@@ -74,7 +80,7 @@ const ProjectPubnub = () => {
             return msg.entry;
         });
 
-        const reversedData = [...data].reverse();
+        const reversedData = reverseCopy(data);
         const msgl = reversedData.length;
 
         // Draw Chart
@@ -194,7 +200,7 @@ const ProjectPubnub = () => {
                             <td className="layout-td">
                                 <h3>Time Older to Last</h3>
                                 <div className="log-container">
-                                    {[...historyMessages].reverse().map((msg, index) => {
+                                    {reverseCopy(historyMessages).map((msg, index) => {
                                         // Original: date[i] + " at <b>" + hour + ":" + min + ":" + sec + "</b>   data " + (msgl - i - 1) + " =<b>" + data[i] + "C"
                                         // msg.timetoken is 17-digit string usually, requires / 10000 for JS date
                                         const time = new Date(msg.timetoken / 10000);

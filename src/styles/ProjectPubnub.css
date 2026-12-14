@@ -107,11 +107,15 @@
 }
 
 .log-container {
+  --scrollbar-thumb: #8e919a;
+  --scrollbar-track: #101115;
   border: 1px solid rgba(255, 255, 255, 0.1);
   width: 100%;
   max-width: 250px;
   height: 300px;
   overflow-y: auto;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: thin;
   text-align: left;
   background: rgba(0, 0, 0, 0.4);
   color: #ccc;
@@ -121,23 +125,30 @@
   border-radius: 10px;
 }
 
-/* Scrollbar styling for log container */
-.log-container::-webkit-scrollbar {
-  width: 8px;
-}
+/* Legacy WebKit fallback. Reset thin so ::-webkit-scrollbar remains visible
+   on browsers that support scrollbar-width but not scrollbar-color. */
+@supports not (scrollbar-color: auto) {
+  .log-container {
+    scrollbar-width: auto;
+  }
 
-.log-container::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.2);
-  border-radius: 4px;
-}
+  .log-container::-webkit-scrollbar {
+    width: 8px;
+  }
 
-.log-container::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 4px;
-}
+  .log-container::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+    border-radius: 4px;
+  }
 
-.log-container::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
+  .log-container::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 4px;
+  }
+
+  .log-container::-webkit-scrollbar-thumb:hover {
+    background: #b8bbc3;
+  }
 }
 
 
